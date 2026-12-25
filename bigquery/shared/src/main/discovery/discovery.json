@@ -317,13 +317,17 @@
                 "DATASET_VIEW_UNSPECIFIED",
                 "METADATA",
                 "ACL",
-                "FULL"
+                "FULL",
+                "BASIC",
+                "BASIC_REPLICA_METADATA_VIEW"
               ],
               "enumDescriptions" : [
-                "The default value. Default to the FULL view.",
+                "The default value. Defaults to the BASIC view.",
                 "View metadata information for the dataset, such as friendlyName, description, labels, etc.",
                 "View ACL information for the dataset, which defines dataset access for one or more entities.",
-                "View both dataset metadata and ACL information."
+                "Includes everything from BASIC_REPLICA_METADATA_VIEW plus full replica information.",
+                "View both dataset metadata and ACL information.",
+                "Includes everything from the BASIC view plus basic replication metadata, excluding fields that require cross-region requests."
               ],
               "location" : "query",
               "type" : "string"
@@ -2396,7 +2400,7 @@
       }
     }
   },
-  "revision" : "20261009",
+  "revision" : "20261203",
   "rootUrl" : "https://bigquery.googleapis.com/",
   "schemas" : {
     "AggregateClassificationMetrics" : {
@@ -2847,7 +2851,7 @@
       "type" : "object"
     },
     "ArrowRecordBatch" : {
-      "description" : "Arrow RecordBatch. This feature is not yet available.",
+      "description" : "Arrow RecordBatch. [Preview](https://cloud.google.com/products/#product-launch-stages)",
       "id" : "ArrowRecordBatch",
       "properties" : {
         "serializedRecordBatch" : {
@@ -2859,7 +2863,7 @@
       "type" : "object"
     },
     "ArrowSchema" : {
-      "description" : "Arrow schema as specified in https://arrow.apache.org/docs/python/api/datatypes.html and serialized to bytes using IPC: https://arrow.apache.org/docs/format/Columnar.html#serialization-and-interprocess-communication-ipc See code samples on how this message can be deserialized. This feature is not yet available.",
+      "description" : "Arrow schema as specified in https://arrow.apache.org/docs/python/api/datatypes.html and serialized to bytes using IPC: https://arrow.apache.org/docs/format/Columnar.html#serialization-and-interprocess-communication-ipc See code samples on how this message can be deserialized. [Preview](https://cloud.google.com/products/#product-launch-stages)",
       "id" : "ArrowSchema",
       "properties" : {
         "serializedSchema" : {
@@ -2871,7 +2875,7 @@
       "type" : "object"
     },
     "ArrowSerializationOptions" : {
-      "description" : "Contains options specific to Arrow Serialization. This feature is not yet available.",
+      "description" : "Contains options specific to Arrow Serialization. [Preview](https://cloud.google.com/products/#product-launch-stages)",
       "id" : "ArrowSerializationOptions",
       "properties" : {
         "bufferCompression" : {
@@ -2883,7 +2887,7 @@
           ],
           "enumDescriptions" : [
             "If unspecified no compression will be used.",
-            "LZ4 Frame (https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md)",
+            "[LZ4 Frame](https://github.com/lz4/lz4/blob/dev/doc/lz4_Frame_format.md)",
             "Zstandard compression."
           ],
           "type" : "string"
@@ -3089,6 +3093,20 @@
           ],
           "type" : "string"
         },
+        "metadataExportMode" : {
+          "description" : "Optional. The type of Metadata Export for BigLake Managed Tables.",
+          "enum" : [
+            "METADATA_EXPORT_MODE_UNSPECIFIED",
+            "ASYNC",
+            "MANUAL"
+          ],
+          "enumDescriptions" : [
+            "No export type specified. This will default to ASYNC.",
+            "Async export mode.",
+            "Manual metadata export."
+          ],
+          "type" : "string"
+        },
         "storageUri" : {
           "description" : "Optional. The fully qualified location prefix of the external folder where table data is stored. The '*' wildcard character is not allowed. The URI should be in the format `gs://bucket/path_to_table/`",
           "type" : "string"
@@ -3103,6 +3121,10 @@
             "Default Value.",
             "Apache Iceberg format."
           ],
+          "type" : "string"
+        },
+        "tableFormatVersion" : {
+          "description" : "Optional. The format version of the table. ICEBERG supported format versions: \"2\" (Default), \"3\".",
           "type" : "string"
         }
       },
@@ -3844,6 +3866,10 @@
           "$ref" : "ExternalDatasetReference",
           "description" : "Optional. Reference to a read-only external dataset defined in data catalogs outside of BigQuery. Filled out when the dataset type is EXTERNAL."
         },
+        "failoverReservationId" : {
+          "description" : "Optional. The failover reservation associated with the dataset, in regionless format. For example, `{admin_project}.{failover_reservation}`. To learn about failover reservations, see [Managed disaster recovery overview](https://cloud.google.com/bigquery/docs/managed-disaster-recovery#overview).",
+          "type" : "string"
+        },
         "friendlyName" : {
           "description" : "Optional. A descriptive name for the dataset.",
           "type" : "string"
@@ -3893,6 +3919,13 @@
           "description" : "Optional. Defines the time travel window in hours. The value can be from 48 to 168 hours (2 to 7 days). The default value is 168 hours if this is not set.",
           "format" : "int64",
           "type" : "string"
+        },
+        "replicas" : {
+          "description" : "Optional. The list of replicas in a cross region replicated or disaster recovery dataset.",
+          "items" : {
+            "$ref" : "Replica"
+          },
+          "type" : "array"
         },
         "resourceTags" : {
           "additionalProperties" : {
@@ -4284,6 +4317,57 @@
       "properties" : {
         "kmsKeyName" : {
           "description" : "Optional. Describes the Cloud KMS encryption key that will be used to protect destination BigQuery table. The BigQuery Service Account associated with your project requires access to this encryption key.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "EndpointGenAiStats" : {
+      "description" : "GenAi stats for a single model endpoint and traffic type.",
+      "id" : "EndpointGenAiStats",
+      "properties" : {
+        "cacheTokensDetails" : {
+          "description" : "List of modalities that were cached in the request input. There will be one ModalityTokenCount per modality and hence cache_tokens_details will be at most size N where N is the number of supported modalities.",
+          "items" : {
+            "$ref" : "ModalityTokenCount"
+          },
+          "type" : "array"
+        },
+        "candidatesTokensDetails" : {
+          "description" : "List of modalities that were returned in the response. There will be one ModalityTokenCount per modality and hence candidates_tokens_details will be at most size N where N is the number of supported modalities.",
+          "items" : {
+            "$ref" : "ModalityTokenCount"
+          },
+          "type" : "array"
+        },
+        "endpoint" : {
+          "description" : "Name of model endpoint that returns token information. e.g. gemini-2.0-flash, text-embedding-004, etc",
+          "type" : "string"
+        },
+        "promptTokensDetails" : {
+          "description" : "List of modalities that were processed in the request input. There will be one ModalityTokenCount per modality and hence prompt_tokens_details will be at most size N where N is the number of supported modalities.",
+          "items" : {
+            "$ref" : "ModalityTokenCount"
+          },
+          "type" : "array"
+        },
+        "thoughtsTokenCount" : {
+          "description" : "Total number of tokens present in thoughts output.",
+          "format" : "int64",
+          "type" : "string"
+        },
+        "trafficType" : {
+          "description" : "Traffic type. This shows whether a request consumes Pay-As-You-Go or Provisioned Throughput quota.",
+          "enum" : [
+            "TRAFFIC_TYPE_UNSPECIFIED",
+            "ON_DEMAND",
+            "PROVISIONED_THROUGHPUT"
+          ],
+          "enumDescriptions" : [
+            "Unspecified request traffic type.",
+            "Type for Pay-As-You-Go traffic.",
+            "Type for Provisioned Throughput traffic."
+          ],
           "type" : "string"
         }
       },
@@ -5082,6 +5166,13 @@
       "description" : "GenAi stats for the query job.",
       "id" : "GenAiStats",
       "properties" : {
+        "endpointStats" : {
+          "description" : "List of GenAiStats for the query job. Each item in the list represents the token consumption for each model endpoint and traffic type that the query was inferencing against. We only reports up to 50 items.",
+          "items" : {
+            "$ref" : "EndpointGenAiStats"
+          },
+          "type" : "array"
+        },
         "errorStats" : {
           "$ref" : "GenAiErrorStats",
           "description" : "Job level error stats across all GenAi functions"
@@ -5666,6 +5757,28 @@
           "format" : "float",
           "readOnly" : true,
           "type" : "number"
+        }
+      },
+      "type" : "object"
+    },
+    "InstalledPackage" : {
+      "description" : " Information about a package installed in the routine execution environment.",
+      "id" : "InstalledPackage",
+      "properties" : {
+        "name" : {
+          "description" : "Output only. The name of the installed package.",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "sourceRepository" : {
+          "description" : "Output only. The source repository from which this package was installed. Populated only when the package was installed from an additional package repository. E.g. 'https://my-region-python.pkg.dev/my-project/my-repo/simple'",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "version" : {
+          "description" : "Output only. The version of the installed package.",
+          "readOnly" : true,
+          "type" : "string"
         }
       },
       "type" : "object"
@@ -6430,6 +6543,10 @@
           ],
           "type" : "string"
         },
+        "recoverFromFailsafeStorage" : {
+          "description" : "Optional. Optional. Indicates whether to recover a table from fail-safe storage when copying from a source table with a time-travel decorator (`table@`). Only supported for single-region `COPY` operations (`operation_type` is `COPY` or `OPERATION_TYPE_UNSPECIFIED`).",
+          "type" : "boolean"
+        },
         "sourceTable" : {
           "$ref" : "TableReference",
           "description" : "[Pick one] Source table to copy."
@@ -6977,6 +7094,11 @@
           "description" : "Output only. The schema of the results. Present only for successful dry run of non-legacy SQL queries.",
           "readOnly" : true
         },
+        "searchIndexingStats" : {
+          "$ref" : "SearchIndexingStats",
+          "description" : "Output only. Search indexing specific statistics.",
+          "readOnly" : true
+        },
         "searchStatistics" : {
           "$ref" : "SearchStatistics",
           "description" : "Output only. Search query specific statistics.",
@@ -7048,6 +7170,11 @@
           },
           "readOnly" : true,
           "type" : "array"
+        },
+        "vectorSearchIndexingStats" : {
+          "$ref" : "VectorSearchIndexingStats",
+          "description" : "Output only. Vector Search indexing specific statistics.",
+          "readOnly" : true
         },
         "vectorSearchStatistics" : {
           "$ref" : "VectorSearchStatistics",
@@ -7628,6 +7755,38 @@
             "[Hyperparameter tuning training](https://cloud.google.com/bigquery-ml/docs/reference/standard-sql/bigqueryml-syntax-hp-tuning-overview)."
           ],
           "readOnly" : true,
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "ModalityTokenCount" : {
+      "description" : "Modality token count for a single modality.",
+      "id" : "ModalityTokenCount",
+      "properties" : {
+        "modality" : {
+          "description" : "The modality associated with this token count.",
+          "enum" : [
+            "MODALITY_UNSPECIFIED",
+            "TEXT",
+            "IMAGE",
+            "VIDEO",
+            "AUDIO",
+            "DOCUMENT"
+          ],
+          "enumDescriptions" : [
+            "Unspecified modality.",
+            "Plain text.",
+            "Image.",
+            "Video.",
+            "Audio.",
+            "Document, e.g. PDF."
+          ],
+          "type" : "string"
+        },
+        "tokenCount" : {
+          "description" : "Number of tokens.",
+          "format" : "int64",
           "type" : "string"
         }
       },
@@ -8226,9 +8385,20 @@
       "description" : "Options for a user-defined Python function.",
       "id" : "PythonOptions",
       "properties" : {
+        "buildConnection" : {
+          "description" : "Optional. Fully qualified name of the connection whose service account will be used to authenticate to private package repositories during build-time. Format: \"projects/{project_id}/locations/{location_id}/connections/{connection_id}\"",
+          "type" : "string"
+        },
         "entryPoint" : {
           "description" : "Required. The name of the function defined in Python code as the entry point when the Python UDF is invoked.",
           "type" : "string"
+        },
+        "extraPackageRepositories" : {
+          "description" : "Optional. The list of additional package repositories to search when resolving Python packages. These repositories are searched in addition to the default public PyPI. Only repositories hosted in Artifact Registry (.pkg.dev) are supported. Only pre-compiled Wheel (.whl) packages are supported from these repositories. E.g. ['https://my-region-python.pkg.dev/my-project/my-repo/simple']",
+          "items" : {
+            "type" : "string"
+          },
+          "type" : "array"
         },
         "packages" : {
           "description" : "Optional. A list of Python package names along with versions to be installed. Example: [\"pandas>=2.1\", \"google-cloud-translate==3.11\"]. For more information, see [Use third-party packages](https://cloud.google.com/bigquery/docs/user-defined-functions-python#third-party-packages).",
@@ -8461,7 +8631,7 @@
           "type" : "array"
         },
         "queryResultsFormat" : {
-          "description" : "Optional. The query results format. If the value is anything other than `STRUCT_ENCODING` or unspecified: * The schema of the results will be provided in `QueryResponse.results_schema` field. * The results of the first page will be provided in `QueryResponse.results` field. * The `QueryResponse.rows` will not be populated. * The `QueryResponse.schema` for `QueryResponse.rows` will also not be populated since it is the schema of the `QueryResponse.rows`. This feature is not yet available.",
+          "description" : "Optional. The query results format. If the value is anything other than `STRUCT_ENCODING` or unspecified: * The schema of the results is provided in the `QueryResponse.results_schema` field. * The results of the first page are provided in the `QueryResponse.results` field. * The `QueryResponse.rows` is not populated. * The `QueryResponse.schema` for `QueryResponse.rows` is not populated since it is the schema of the `QueryResponse.rows`. [Preview](https://cloud.google.com/products/#product-launch-stages)",
           "enum" : [
             "QUERY_RESULTS_FORMAT_UNSPECIFIED",
             "STRUCT_ENCODING",
@@ -8470,7 +8640,7 @@
           "enumDescriptions" : [
             "If unspecified it will default to struct `QueryResponse.rows` (`STRUCT_ENCODING`)",
             "Default encoding of results as struct in `QueryResponse.rows`",
-            "Arrow is a standard open source column-based message format. See https://arrow.apache.org/ for more details."
+            "Arrow is a standard open source column-based message format. See the Apache Arrow documentation for more details."
           ],
           "type" : "string"
         },
@@ -8579,7 +8749,7 @@
           "type" : "string"
         },
         "pageRowCount" : {
-          "description" : "Output only. The number of rows out of `total_rows` returned in this response. This feature is not yet available.",
+          "description" : "Output only. The number of rows out of `total_rows` returned in this response. [Preview](https://cloud.google.com/products/#product-launch-stages)",
           "format" : "int64",
           "readOnly" : true,
           "type" : "string"
@@ -8870,6 +9040,103 @@
       },
       "type" : "object"
     },
+    "Replica" : {
+      "description" : "The replica metadata of the dataset. If the dataset has two or more replicas, it's considered a cross-region replicated (CRR) dataset.",
+      "id" : "Replica",
+      "properties" : {
+        "backfillCompletionTime" : {
+          "description" : "Output only. The time when the backfill was completed and the replica is ready to use.",
+          "format" : "google-datetime",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "creationTime" : {
+          "description" : "Output only. The timestamp when the replica was created. For any dataset's first replica, this matches the dataset's `creation_time`.",
+          "format" : "google-datetime",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "failoverReservationUri" : {
+          "description" : "Output only. The failover reservation resource name for the replica's region if this replica is used for disaster recovery (DR). Fully-qualified format, for example: \"projects/{project}/locations/{location}/reservations/{reservation}\". The location portion of the format is uppercase if \"US\" or \"EU\", otherwise a lowercase cloud region like \"asia-northeast1\".",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "id" : {
+          "description" : "Required. The user-visible string identifier for this dataset replica. For example, `us-east4-replica`.",
+          "type" : "string"
+        },
+        "location" : {
+          "description" : "Required. The logical BigQuery region where this replica is located. This is uppercase if \"US\" or \"EU\", otherwise a lowercase cloud region like \"asia-northeast1\". For more information, see [Dataset locations](https://cloud.google.com/bigquery/docs/locations).",
+          "type" : "string"
+        },
+        "primaryAssignmentCompletionTime" : {
+          "description" : "Output only. After a new primary assignment is made, this is the time that the dataset's data has been fully replicated to the replica, and after which the system uses current reads in the new primary replica.",
+          "format" : "google-datetime",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "primaryAssignmentTime" : {
+          "description" : "Output only. The time at which the replica was assigned primary. Only one replica has this field populated at any point.",
+          "format" : "google-datetime",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "replicaOptions" : {
+          "$ref" : "ReplicaOptions",
+          "description" : "Optional. Contains modification options for the replica, such as setting a Cloud KMS key."
+        },
+        "replicaState" : {
+          "description" : "Output only. The current replication state of the replica.",
+          "enum" : [
+            "REPLICA_STATE_UNSPECIFIED",
+            "PRIMARY",
+            "SECONDARY",
+            "ASSIGNED_PRIMARY",
+            "PREVIOUSLY_ASSIGNED_PRIMARY",
+            "BACKFILLING"
+          ],
+          "enumDescriptions" : [
+            "Should never be set.",
+            "The replica is the primary. All routing by default goes to the primary, and only the primary is writable.",
+            "The replica is the secondary and is read-only.",
+            "The replica where the new primary is going to be. At most one replica can have this value, and it's only present when the dataset has a primary switch in progress.",
+            "The replica that was previously the primary, but is no longer assigned as the primary. All routing still goes to this replica, but it is no longer writable. Only set on the old primary during a primary switch. At most one replica at any moment can have this value.",
+            "The replica is not queryable yet since it's still backfilling."
+          ],
+          "readOnly" : true,
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "ReplicaOptions" : {
+      "description" : "Options set by the user when creating the replica. These include region-specific dataset values, for example default KMS key name. When a resource is replicated, the destination region's replica contains values that should be overwritten in the destination region.",
+      "id" : "ReplicaOptions",
+      "properties" : {
+        "defaultKmsKeyName" : {
+          "description" : "Optional. The default Cloud KMS encryption key resource name for the replica.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "ResourcePolicyMember" : {
+      "description" : "Output-only policy member strings of a Google Cloud resource's built-in identity.",
+      "id" : "ResourcePolicyMember",
+      "properties" : {
+        "iamPolicyNamePrincipal" : {
+          "description" : "Output only. IAM policy binding member referring to a Google Cloud resource by user-assigned name (https://google.aip.dev/122). If a resource is deleted and recreated with the same name, the binding will be applicable to the new resource. Example: `principal://parametermanager.googleapis.com/projects/12345/name/locations/us-central1-a/parameters/my-parameter`",
+          "readOnly" : true,
+          "type" : "string"
+        },
+        "iamPolicyUidPrincipal" : {
+          "description" : "Output only. IAM policy binding member referring to a Google Cloud resource by system-assigned unique identifier (https://google.aip.dev/148#uid). If a resource is deleted and recreated with the same name, the binding will not be applicable to the new resource Example: `principal://parametermanager.googleapis.com/projects/12345/uid/locations/us-central1-a/parameters/a918fed5`",
+          "readOnly" : true,
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
     "RestrictionConfig" : {
       "id" : "RestrictionConfig",
       "properties" : {
@@ -9093,6 +9360,14 @@
           "format" : "int64",
           "readOnly" : true,
           "type" : "string"
+        },
+        "installedPackages" : {
+          "description" : "Output only. The list of installed packages in the routine's execution environment. Populated only after the build succeeds.",
+          "items" : {
+            "$ref" : "InstalledPackage"
+          },
+          "readOnly" : true,
+          "type" : "array"
         }
       },
       "type" : "object"
@@ -9303,6 +9578,23 @@
             "$ref" : "ScriptStackFrame"
           },
           "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "SearchIndexingStats" : {
+      "description" : "Statistics for a search indexing job. Populated as part of JobStatistics2.",
+      "id" : "SearchIndexingStats",
+      "properties" : {
+        "baseTable" : {
+          "$ref" : "TableReference",
+          "description" : "Output only. The base table for which the search index is being created or refreshed.",
+          "readOnly" : true
+        },
+        "indexName" : {
+          "description" : "Output only. The name of the search index.",
+          "readOnly" : true,
+          "type" : "string"
         }
       },
       "type" : "object"
@@ -10102,6 +10394,11 @@
         "partitionDefinition" : {
           "$ref" : "PartitioningDefinition",
           "description" : "Optional. The partition information for all table formats, including managed partitioned tables, hive partitioned tables, iceberg partitioned, and metastore partitioned tables. This field is only populated for metastore partitioned tables. For other table formats, this is an output only field."
+        },
+        "policyMember" : {
+          "$ref" : "ResourcePolicyMember",
+          "description" : "Output only. Contains the resource identity token of the view that users can use to include in their policy bindings for authorization. This should be set only for views.",
+          "readOnly" : true
         },
         "rangePartitioning" : {
           "$ref" : "RangePartitioning",
@@ -11940,6 +12237,23 @@
         },
         "resourceUri" : {
           "description" : "[Pick one] A code resource to load from a Google Cloud Storage URI (gs://bucket/path).",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "VectorSearchIndexingStats" : {
+      "description" : "Statistics for a vector search indexing job. Populated as part of JobStatistics2.",
+      "id" : "VectorSearchIndexingStats",
+      "properties" : {
+        "baseTable" : {
+          "$ref" : "TableReference",
+          "description" : "Output only. The base table for which the vector index is being created or refreshed.",
+          "readOnly" : true
+        },
+        "indexName" : {
+          "description" : "Output only. The name of the vector index.",
+          "readOnly" : true,
           "type" : "string"
         }
       },
